@@ -43,3 +43,6 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+
+# Reference vendor repos (cloned on session start, not tracked)
+vendor/
