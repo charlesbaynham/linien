@@ -44,6 +44,7 @@ from linien_server.noise_analysis import PIDOptimization, PSDAcquisition
 from linien_server.optimization.optimization import OptimizeSpectroscopy
 from linien_server.parameters import Parameters, restore_parameters, save_parameters
 from linien_server.registers import Registers
+from linien_server.transmission_lock import TransmissionLock
 from rpyc.core.protocol import Connection
 from rpyc.utils.server import ThreadedServer
 
@@ -178,6 +179,11 @@ class RedPitayaControlService(BaseService, LinienControlService):
 
         self.exposed_write_registers()
 
+        # Start / stop the transmission lock whenever it is enabled / disabled.
+        self.parameters.transmission_lock_enabled.add_callback(
+            self._handle_transmission_lock_enabled, call_immediately=True
+        )
+
     def _send_ping_loop(self, stop_event: Event):
         MAX_PING = 3
         while not stop_event.is_set():
@@ -249,6 +255,7 @@ class RedPitayaControlService(BaseService, LinienControlService):
             or self.parameters.optimization_running.value
             or self.parameters.psd_acquisition_running.value
             or self.parameters.psd_optimization_running.value
+            or isinstance(self.parameters.task.value, TransmissionLock)
         )
 
     def exposed_write_registers(self) -> None:
@@ -292,6 +299,27 @@ class RedPitayaControlService(BaseService, LinienControlService):
         if not self._task_running():
             self.parameters.task.value = PIDOptimization(self, self.parameters)
             self.parameters.task.value.run()
+
+    def _handle_transmission_lock_enabled(self, enabled: bool) -> None:
+        if enabled:
+            self.exposed_start_transmission_lock()
+        else:
+            self.exposed_stop_transmission_lock()
+
+    def exposed_start_transmission_lock(self):
+        if not isinstance(self.parameters.task.value, TransmissionLock):
+            if not self._task_running():
+                self.parameters.task.value = TransmissionLock(self, self.parameters)
+                self.parameters.task.value.run()
+            else:
+                logger.warning(
+                    "Cannot start transmission lock while another task is running."
+                )
+                self.parameters.transmission_lock_enabled.value = False
+
+    def exposed_stop_transmission_lock(self):
+        if isinstance(self.parameters.task.value, TransmissionLock):
+            self.parameters.task.value.exposed_stop()
 
     def exposed_start_sweep(self):
         self.exposed_pause_acquisition()

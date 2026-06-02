@@ -527,6 +527,45 @@ class Parameters:
         self.watch_lock = Parameter(start=True, restorable=True)
         self.watch_lock_threshold = Parameter(start=0.01, restorable=True)
 
+        # ------------------- TRANSMISSION LOCK PARAMETERS -----------------------------
+        # These parameters control the transmission-gated lock: a simple state machine
+        # that engages / disengages the lock based on whether the `monitor_signal` (e.g.
+        # the transmission of an optical cavity, fed into the second fast input) crosses
+        # a threshold. See `linien_server.transmission_lock.TransmissionLock`.
+        self.transmission_lock_enabled = Parameter(start=False, restorable=True)
+        """Master switch for the transmission-gated lock."""
+
+        self.transmission_lock_threshold = Parameter(start=0.5, restorable=True)
+        """
+        Monitor signal level (in volts) above which the lock is engaged. While
+        searching, the lock engages once the monitor signal exceeds this value.
+        """
+
+        self.transmission_lock_hysteresis = Parameter(start=0.05, restorable=True)
+        """
+        Hysteresis (in volts). While locked, the lock is only released if the monitor
+        signal drops below `transmission_lock_threshold - transmission_lock_hysteresis`.
+        """
+
+        self.transmission_lock_delay = Parameter(start=1.0, restorable=True)
+        """
+        Duration (in seconds) for which the monitor signal has to remain below the lower
+        (hysteresis) threshold before the lock is released. Brief dropouts shorter than
+        this are ignored.
+        """
+
+        self.transmission_lock_state = Parameter(start=0)
+        """State of the transmission lock: 0=disabled, 1=searching, 2=locked."""
+
+        self.transmission_lock_hold_slow = Parameter(start=False, sync=False)
+        """
+        Internal flag. When set, releasing the lock does *not* reset the slow PID, so
+        the slow output (ANALOG_OUT0, e.g. a coarse piezo) holds at its last value
+        instead of jumping back to zero. Used by the transmission lock to keep the
+        coarse actuator near the last known good operating point while the fast output
+        re-sweeps.
+        """
+
         # ------------------- AUTOLOCK PARAMETERS --------------------------------------
         # These parameters are used internally by the optimization algorithm and usually
         # should not be manipulated

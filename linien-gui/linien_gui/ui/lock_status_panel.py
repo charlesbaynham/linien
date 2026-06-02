@@ -61,6 +61,15 @@ class LockStatusPanel(QtWidgets.QWidget):
             def set_text(text):
                 self.parent.lock_status.setText(text)
 
+            # transmission-gated lock has its own status (1=searching, 2=locked)
+            transmission_lock_state = self.parameters.transmission_lock_state.value
+            if transmission_lock_state:
+                if transmission_lock_state == 2:
+                    set_text("Transmission lock: locked!")
+                else:
+                    set_text("Transmission lock: searching...")
+                return
+
             if not running and locked:
                 set_text("Locked!")
             if running and watching:
@@ -81,6 +90,7 @@ class LockStatusPanel(QtWidgets.QWidget):
             self.parameters.autolock_locked,
             self.parameters.autolock_retrying,
             self.parameters.autolock_percentage,
+            self.parameters.transmission_lock_state,
         ):
             param.add_callback(update_status)
 

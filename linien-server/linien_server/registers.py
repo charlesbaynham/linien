@@ -357,7 +357,12 @@ class Registers:
                 self.set_slow_pid(slow_strength, slow_slope, reset=0)
             else:
                 self.set_pid(0, 0, 0, slope, reset=1, request_lock=0)
-                self.set_slow_pid(0, slow_slope, reset=1)
+                # When `transmission_lock_hold_slow` is set, the slow PID is *not* reset
+                # so that the slow output (e.g. a coarse piezo) holds at its last value.
+                # The integrator stops accumulating anyway because its `running` signal
+                # follows `lock_running`, but only an explicit reset would zero it.
+                hold_slow = self.parameters.transmission_lock_hold_slow.value
+                self.set_slow_pid(0, slow_slope, reset=0 if hold_slow else 1)
         else:
             if self.parameters.lock.value:
                 # set new PI parameters

@@ -21,6 +21,9 @@ Features
     One or multiple GUI clients or python clients can connect to the server.
 -   **Autolock**: Click and drag over a line, and Linien will
     automatically lock to it. This algorithm is built to be noise and jitter tolerant.
+-   **Transmission-gated lock**: engage and disengage the lock automatically based on a
+    threshold on an external signal (e.g. the transmission of an optical cavity fed into
+    the second fast input). See [below](#transmission-gated-lock).
 -   **IQ demodulation**: Optimize demodulation phase in an instant
 -   **Noise analysis**: Record power spectral density (PSD) of the error signal for analyzing noise of the locked laser and for optimizing PID parameters
 -   **Lock detection**: Linien is capable of detecting loss of lock (temporarily disabled, use [v0.3.2](https://github.com/linien-org/linien/releases/tag/v0.3.2) if you rely in this feature
@@ -206,6 +209,27 @@ Linien implements two different autolock algorithms:
 ### Using the manual lock
 
 If you have problems with the autolock, you may also lock manually. Activate the *Manual* tab and use the controls in the top (*Zoom* and *Position*) to center the line you want to lock to. Choose whether the target slope is rising or falling and click the green button.
+
+### Transmission-gated lock
+
+If you have an independent signal that indicates whether the lock is good — for example
+the transmission of an optical cavity — Linien can engage and disengage the lock based on
+that signal. Feed the signal into the second fast input ("Fast In 2", available as the
+`monitor_signal` in single-channel mode) and enable *Lock on transmission* in the locking
+panel. The behavior is:
+
+* while **searching**, the fast output sweeps; once the monitor signal rises above the
+  **threshold**, the lock engages at that sweep position (the fast output is held there);
+* while **locked**, the lock is kept as long as the monitor signal stays high;
+* if the monitor signal drops below `threshold − hysteresis` continuously for longer than
+  the configured **release delay**, the lock is released: the slow output (e.g. a coarse
+  piezo) holds at its last value while the fast output resumes its full sweep to
+  re-acquire.
+
+Threshold, hysteresis and release delay can be set in the GUI or via the scripting
+interface (`c.parameters.transmission_lock_threshold.value`,
+`transmission_lock_hysteresis`, `transmission_lock_delay`); enable it with
+`c.parameters.transmission_lock_enabled.value = True`.
 
 ### Logging
 

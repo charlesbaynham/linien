@@ -217,6 +217,14 @@ class PlotWidget(pg.PlotWidget):
         self.lock_target_line = pg.InfiniteLine(movable=False)
         self.lock_target_line.setValue(1000)
         self.addItem(self.lock_target_line)
+
+        # horizontal line showing the transmission lock threshold (in volts)
+        self.transmissionThresholdLine = pg.InfiniteLine(
+            angle=0, movable=False, pen=pg.mkPen("y", width=1)
+        )
+        self.transmissionThresholdLine.setVisible(False)
+        self.addItem(self.transmissionThresholdLine)
+
         self._fixed_opengl_bug = False
 
         self.last_plot_time = 0
@@ -249,6 +257,21 @@ class PlotWidget(pg.PlotWidget):
         )
         self.parameters.automatic_mode.add_callback(self.on_automatic_mode_changed)
         self.parameters.lock.add_callback(self.on_lock_changed)
+
+        def update_transmission_threshold_line(_=None):
+            self.transmissionThresholdLine.setValue(
+                self.parameters.transmission_lock_threshold.value
+            )
+            self.transmissionThresholdLine.setVisible(
+                self.parameters.transmission_lock_enabled.value
+            )
+
+        self.parameters.transmission_lock_threshold.add_callback(
+            update_transmission_threshold_line
+        )
+        self.parameters.transmission_lock_enabled.add_callback(
+            update_transmission_threshold_line
+        )
 
     def _to_data_coords(self, event):
         pos = self.plotItem.vb.mapSceneToView(event.pos())
