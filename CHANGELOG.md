@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+* **Transmission-gated lock**: a simple state machine that engages and disengages the
+  lock based on whether the monitor signal (e.g. the transmission of an optical cavity,
+  fed into the second fast input) crosses a threshold. The lock engages when the
+  transmission rises above the threshold and is released, with configurable hysteresis
+  and delay, when it drops below it. On release the slow output holds at its last value
+  (keeping a coarse actuator near the last known good operating point) while the fast
+  output resumes sweeping to re-acquire. Configurable via the GUI locking panel and the
+  Python client (`parameters.transmission_lock_*`).
+
 ## [2.1.0]
 
 ### Added

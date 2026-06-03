@@ -75,6 +75,62 @@ class LockingPanel(QtWidgets.QWidget):
             self.autolock_mode_preference_changed
         )
 
+        self._build_transmission_lock_ui()
+
+    def _build_transmission_lock_ui(self):
+        """
+        Build the controls for the transmission-gated lock programmatically and append
+        them to the panel. The lock engages / disengages based on whether the monitor
+        signal (e.g. cavity transmission on the second fast input) crosses a threshold.
+        """
+        self.transmissionLockGroup = QtWidgets.QGroupBox("Lock on transmission")
+        layout = QtWidgets.QFormLayout()
+
+        self.transmissionLockEnabledCheckbox = QtWidgets.QCheckBox(
+            "Enable transmission lock"
+        )
+
+        self.transmissionLockThreshold = QtWidgets.QDoubleSpinBox()
+        self.transmissionLockThreshold.setKeyboardTracking(False)
+        self.transmissionLockThreshold.setRange(-1.0, 1.0)
+        self.transmissionLockThreshold.setDecimals(3)
+        self.transmissionLockThreshold.setSingleStep(0.01)
+        self.transmissionLockThreshold.setSuffix(" V")
+
+        self.transmissionLockHysteresis = QtWidgets.QDoubleSpinBox()
+        self.transmissionLockHysteresis.setKeyboardTracking(False)
+        self.transmissionLockHysteresis.setRange(0.0, 2.0)
+        self.transmissionLockHysteresis.setDecimals(3)
+        self.transmissionLockHysteresis.setSingleStep(0.01)
+        self.transmissionLockHysteresis.setSuffix(" V")
+
+        self.transmissionLockDelay = QtWidgets.QDoubleSpinBox()
+        self.transmissionLockDelay.setKeyboardTracking(False)
+        self.transmissionLockDelay.setRange(0.0, 3600.0)
+        self.transmissionLockDelay.setDecimals(2)
+        self.transmissionLockDelay.setSingleStep(0.1)
+        self.transmissionLockDelay.setSuffix(" s")
+
+        layout.addRow(self.transmissionLockEnabledCheckbox)
+        layout.addRow("Threshold", self.transmissionLockThreshold)
+        layout.addRow("Hysteresis", self.transmissionLockHysteresis)
+        layout.addRow("Release delay", self.transmissionLockDelay)
+        self.transmissionLockGroup.setLayout(layout)
+        self.verticalLayout.addWidget(self.transmissionLockGroup)
+
+        self.transmissionLockEnabledCheckbox.stateChanged.connect(
+            self.transmission_lock_enabled_changed
+        )
+        self.transmissionLockThreshold.valueChanged.connect(
+            self.transmission_lock_threshold_changed
+        )
+        self.transmissionLockHysteresis.valueChanged.connect(
+            self.transmission_lock_hysteresis_changed
+        )
+        self.transmissionLockDelay.valueChanged.connect(
+            self.transmission_lock_delay_changed
+        )
+
     def on_connection_established(self):
         self.parameters = self.app.parameters
         self.control = self.app.control
@@ -135,6 +191,39 @@ class LockingPanel(QtWidgets.QWidget):
 
         param2ui(
             self.parameters.autolock_mode_preference, self.autolock_mode_preference
+        )
+
+        param2ui(
+            self.parameters.transmission_lock_enabled,
+            self.transmissionLockEnabledCheckbox,
+        )
+        param2ui(
+            self.parameters.transmission_lock_threshold, self.transmissionLockThreshold
+        )
+        param2ui(
+            self.parameters.transmission_lock_hysteresis,
+            self.transmissionLockHysteresis,
+        )
+        param2ui(self.parameters.transmission_lock_delay, self.transmissionLockDelay)
+
+    def transmission_lock_enabled_changed(self):
+        self.parameters.transmission_lock_enabled.value = bool(
+            self.transmissionLockEnabledCheckbox.checkState()
+        )
+
+    def transmission_lock_threshold_changed(self):
+        self.parameters.transmission_lock_threshold.value = (
+            self.transmissionLockThreshold.value()
+        )
+
+    def transmission_lock_hysteresis_changed(self):
+        self.parameters.transmission_lock_hysteresis.value = (
+            self.transmissionLockHysteresis.value()
+        )
+
+    def transmission_lock_delay_changed(self):
+        self.parameters.transmission_lock_delay.value = (
+            self.transmissionLockDelay.value()
         )
 
     def kp_changed(self):
